@@ -1,0 +1,60 @@
+/**
+ * Static checks for hosted-plugins/: the Claude and ChatGPT bundles that point
+ * hosted assistants at MidBrain's hosted MCP endpoint.
+ */
+
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "hosted-plugins");
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+const json = (rel) => JSON.parse(read(rel));
+const HOSTED_MCP_URL = "https://memory.midbrain.ai/api/mcp";
+
+describe("hosted plugins", () => {
+  it("ship one memory-first skill in both bundles", () => {
+    const claude = read("claude/skills/memory-first/SKILL.md");
+    assert.strictEqual(read("chatgpt/skills/memory-first/SKILL.md"), claude);
+    assert.match(claude, /^---\nname: memory-first\ndescription: .+\n---\n/);
+  });
+
+  it("point both bundles at the hosted MCP endpoint", () => {
+    assert.deepStrictEqual(json("claude/.mcp.json"), { mcpServers: { midbrain: { type: "http", url: HOSTED_MCP_URL } } });
+    assert.deepStrictEqual(json("chatgpt/.mcp.json"), { mcpServers: { midbrain: { url: HOSTED_MCP_URL } } });
+  });
+
+  it("keep names and versions in step across manifests", () => {
+    const claude = json("claude/.claude-plugin/plugin.json");
+    const codex = json("chatgpt/.codex-plugin/plugin.json");
+    assert.deepStrictEqual([claude.name, codex.name], ["midbrain-memory", "midbrain-memory"]);
+    assert.strictEqual(codex.version, claude.version);
+    const skillVersion = read("claude/skills/memory-first/SKILL.md").match(/Bundle version: (\S+)\./)[1];
+    assert.strictEqual(skillVersion, claude.version);
+  });
+
+  it("give Claude's directory listing its README, icon and links", () => {
+    const claude = json("claude/.claude-plugin/plugin.json");
+    // The directory blocks a plugin folder without a README of 40+ words (code excluded).
+    const words = read("claude/README.md").replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(Boolean);
+    assert.ok((words.length) >= (40));
+    assert.strictEqual(existsSync(path.join(ROOT, "claude", claude.icon)), true);
+    for (const key of ["documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) {
+      assert.match(claude[key], /^https:\/\//);
+    }
+  });
+
+  it("give ChatGPT every file and review field its manifest references", () => {
+    const codex = json("chatgpt/.codex-plugin/plugin.json");
+    assert.strictEqual(codex.skills, "./skills");
+    assert.strictEqual(codex.mcpServers, "./.mcp.json");
+    for (const rel of [codex.interface.composerIcon, codex.interface.logo]) assert.strictEqual(existsSync(path.join(ROOT, "chatgpt", rel)), true);
+    for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
+      assert.match(codex.interface[key], /^https:\/\//);
+    }
+    const cases = codex.extensions["com.openai"].review.test_cases;
+    assert.deepStrictEqual([cases.positive.length, cases.negative.length], [5, 3]);
+  });
+});
