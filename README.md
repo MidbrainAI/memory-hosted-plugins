@@ -36,3 +36,7 @@ The migration retains the MIT license and moves only plugin assets, docs, and te
 Claude capture and its reviewed disclosures were authored in
 [original PR #123](https://github.com/MidbrainAI/midbrain-memory-mcp/pull/123)
 (source commit `7d1b8af4f292f9ed541cc5fa1cbf09ccfdbc0bf3`).
+
+Codex capture and the marketplace listing were authored in
+[original PR #124](https://github.com/MidbrainAI/midbrain-memory-mcp/pull/124)
+(source commit `5b81fd6a93c8f62566f005ad3cb9fa24c0fbb921`).

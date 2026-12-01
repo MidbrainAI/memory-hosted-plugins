@@ -35,6 +35,17 @@ describe("hosted plugins", () => {
     assert.strictEqual(skillVersion, claude.version);
   });
 
+  it("give Claude's directory listing its README, icon and links", () => {
+    const claude = json("claude/.claude-plugin/plugin.json");
+    // The directory blocks a plugin folder without a README of 40+ words (code excluded).
+    const words = read("claude/README.md").replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(Boolean);
+    assert.ok((words.length) >= (40));
+    assert.strictEqual(existsSync(path.join(ROOT, "claude", claude.icon)), true);
+    for (const key of ["documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) {
+      assert.match(claude[key], /^https:\/\//);
+    }
+  });
+
   it("capture each Claude Code turn through the bundled connector", () => {
     const { hooks } = json("claude/hooks/hooks.json");
     const save = (event) => hooks[event][0].hooks[0];
@@ -52,15 +63,34 @@ describe("hosted plugins", () => {
     assert.deepStrictEqual(Object.keys(hooks), ["UserPromptSubmit", "Stop"]);
   });
 
-  it("give Claude's directory listing its README, icon and links", () => {
-    const claude = json("claude/.claude-plugin/plugin.json");
-    // The directory blocks a plugin folder without a README of 40+ words (code excluded).
-    const words = read("claude/README.md").replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(Boolean);
-    assert.ok((words.length) >= (40));
-    assert.strictEqual(existsSync(path.join(ROOT, "claude", claude.icon)), true);
-    for (const key of ["documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) {
-      assert.match(claude[key], /^https:\/\//);
+  it("capture each Codex turn through the bundled connector", () => {
+    const { hooks } = json("chatgpt/hooks/hooks.json");
+    const save = (event) => hooks[event][0].hooks[0];
+    // Codex names a plugin's MCP server by its plain .mcp.json key, with no plugin prefix.
+    for (const [event, role, text] of [["UserPromptSubmit", "user", "${prompt}"], ["Stop", "assistant", "${last_assistant_message}"]]) {
+      assert.deepStrictEqual(save(event), {
+        type: "mcp_tool",
+        server: "midbrain",
+        tool: "save_memory",
+        input: { text, role, session_id: "${session_id}" },
+        timeout: 30,
+      });
     }
+    // No hook tells Codex that turns are saved: a save can fail (before sign-in, or on an error), and Codex
+    // would then skip saving the facts itself.
+    assert.deepStrictEqual(Object.keys(hooks), ["UserPromptSubmit", "Stop"]);
+  });
+
+  it("list the Codex bundle in the repository's Codex marketplace", () => {
+    const marketplace = JSON.parse(readFileSync(path.join(ROOT, "..", ".agents", "plugins", "marketplace.json"), "utf8"));
+    assert.deepStrictEqual(marketplace.plugins, [
+      {
+        name: json("chatgpt/.codex-plugin/plugin.json").name,
+        source: { source: "local", path: "./hosted-plugins/chatgpt" },
+        policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+        category: "Productivity",
+      },
+    ]);
   });
 
   it("give ChatGPT every file and review field its manifest references", () => {
