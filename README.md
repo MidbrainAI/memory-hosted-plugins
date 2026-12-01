@@ -32,3 +32,7 @@ The base bundles were authored by Marcio Campos in
 [original PR #114](https://github.com/MidbrainAI/midbrain-memory-mcp/pull/114)
 (source commit `5179e026f6a699f62dff1ffa579121946351078f`).
 The migration retains the MIT license and moves only plugin assets, docs, and tests.
+
+Claude capture and its reviewed disclosures were authored in
+[original PR #123](https://github.com/MidbrainAI/midbrain-memory-mcp/pull/123)
+(source commit `7d1b8af4f292f9ed541cc5fa1cbf09ccfdbc0bf3`).
