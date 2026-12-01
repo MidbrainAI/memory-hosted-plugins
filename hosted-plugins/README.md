@@ -14,6 +14,23 @@ The skill only guides the assistant. The tools, their descriptions and the
 memory rules they carry (what to save, when to recall) live in the endpoint, so
 the connector alone works without the plugin.
 
+The Claude bundle also has hooks (`claude/hooks/hooks.json`) that save every
+Claude Code turn. They are `mcp_tool` hooks: they call the bundled connector's
+`save_memory` with the turn's role and session ID, over the connection the user
+already signed in with, so nothing is installed and no API key is needed. Chat
+ignores hooks. Cowork and Claude Code on the web run hooks in Anthropic's cloud
+without the plugin's MCP server, so their `mcp_tool` hooks send nothing (tested
+2026-11-23: command hooks ran there, `mcp_tool` hooks did not). No hook tells
+Claude that turns are saved: Claude keeps saving facts itself everywhere. Each prompt
+waits for its save, for at most the hooks' 30-second timeout (Claude Code's
+default for a prompt hook); a save that fails or times out is skipped, not
+retried. `UserPromptSubmit` also fires for input the user did not type (a
+scheduled task or `/loop` iteration, a background subagent's result, a message
+from another session; https://code.claude.com/docs/en/hooks#userpromptsubmit).
+Its input has no field naming the source, and an `mcp_tool` hook on this event
+cannot be filtered (no matcher; `if` runs only on tool events), so those are
+saved with role `user`.
+
 | Folder | Assistant | Published through |
 |---|---|---|
 | `claude/` | Claude | Anthropic's directory, from this public repository |
