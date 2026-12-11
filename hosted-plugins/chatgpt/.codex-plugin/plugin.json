@@ -29,6 +29,7 @@
   },
   "extensions": {
     "com.openai": {
+      "onboardingSkill": "./skills/midbrain-setup/SKILL.md",
       "review": {
         "test_cases": {
           "positive": [
