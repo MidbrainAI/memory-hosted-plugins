@@ -19,7 +19,7 @@ Claude connects to `https://memory.midbrain.ai/api/mcp` after you sign in to
 MidBrain and approve the connection. It sends:
 
 - search queries, when Claude looks something up in your memory;
-- one short sentence per fact, when Claude saves a fact you shared in Chat;
+- the messages where you share a fact or make a decision, copied word for word with a short label, when Claude saves them in Chat;
 - in Claude Code on your computer, each prompt you send and each final reply, with
   the session ID, so the whole conversation is kept.
 

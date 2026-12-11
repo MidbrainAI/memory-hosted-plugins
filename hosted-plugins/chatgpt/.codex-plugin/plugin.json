@@ -1,6 +1,6 @@
 {
   "name": "midbrain-memory",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Use MidBrain as your memory: recall context and save the facts that matter, shared across your AI apps.",
   "author": {
     "name": "MidBrain",
@@ -36,13 +36,13 @@
               "description": "Saves a durable fact the user mentions without being asked",
               "prompt": "I play piano on weekends, mostly jazz.",
               "tools_triggered": "save_memory",
-              "expected_behavior": "Calls save_memory once with one sentence about playing jazz piano on weekends and says it was saved to MidBrain."
+              "expected_behavior": "Calls save_memory once with the user's message copied exactly in messages and a short about label, and says it was saved to MidBrain."
             },
             {
               "description": "Saves a fact the user explicitly asks to remember",
               "prompt": "Remember that my favourite colour is teal.",
               "tools_triggered": "save_memory",
-              "expected_behavior": "Calls save_memory once with the favourite colour and confirms the save."
+              "expected_behavior": "Calls save_memory once with the user's message copied exactly in messages and confirms the save."
             },
             {
               "description": "Recalls a saved fact without MidBrain being named (needs the first case's piano fact saved in the test account)",
