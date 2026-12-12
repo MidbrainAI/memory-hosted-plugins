@@ -19,6 +19,10 @@ describe("hosted plugins", () => {
     const claude = read("claude/skills/memory-first/SKILL.md");
     assert.strictEqual(read("chatgpt/skills/memory-first/SKILL.md"), claude);
     assert.match(claude, /^---\nname: memory-first\ndescription: .+\n---\n/);
+    // Each bundle ships its own setup skill: the instruction it offers names that assistant's setting.
+    for (const bundle of ["claude", "chatgpt"]) {
+      assert.match(read(`${bundle}/skills/midbrain-setup/SKILL.md`), /^---\nname: midbrain-setup\ndescription: .+\n---\n/);
+    }
   });
 
   it("point both bundles at the hosted MCP endpoint", () => {

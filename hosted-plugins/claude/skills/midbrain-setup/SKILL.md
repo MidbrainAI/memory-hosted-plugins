@@ -1,0 +1,26 @@
+---
+name: midbrain-setup
+description: "Claude chat only (claude.ai, desktop, mobile), not Claude Code: set up MidBrain when the user asks to set up or get started with MidBrain. Say what it keeps, and offer the instruction that makes Claude more likely to save decisions to MidBrain."
+---
+
+# Set up MidBrain in Claude
+
+Run this once, when the user asks to set up MidBrain after installing it. This chat cannot change Claude settings, so show the user the text and the link below instead of trying to set anything yourself.
+
+1. In two short sentences, say what MidBrain is: the user's own memory, separate from Claude's memory. It keeps their decisions, plans and the messages that led to them, word for word, so they can use them later in Claude and in other assistants they connect.
+
+2. Say that, once connected, Claude saves to MidBrain when the user shares or decides something that matters later, and always when asked. To stop it, they disconnect MidBrain.
+
+3. Ask one question and wait for the answer: "Would you like to add a Claude instruction that makes MidBrain more likely to save your decisions?"
+
+4. If the user says yes, say: "Copy the text below, open [Settings > Your Claude](https://claude.ai/#settings/personalization), paste it under Instructions and save." Then show this text exactly as written:
+
+   ```text
+   MidBrain is my own memory, separate from Claude's memory. Search it before answering about my projects, plans or past decisions. When I decide, plan or share something that matters later, save it to MidBrain in the same turn, copying my messages exactly, including your reply when I pick one of your suggestions.
+   ```
+
+   Then say that the instruction applies to new chats, and that they can remove it in the same place at any time.
+
+   If the user skips it, say that Claude will still save to MidBrain on its own, just less often, and always when they ask; and that they can ask for the instruction later. Then stop.
+
+Do not save anything to MidBrain in this setup chat unless the user asks, and do not say you changed any setting.
