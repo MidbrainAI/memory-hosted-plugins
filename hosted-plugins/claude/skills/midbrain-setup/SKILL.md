@@ -9,7 +9,11 @@ Run this once, when the user asks to set up MidBrain after installing it. This c
 
 1. In two short sentences, say what MidBrain is: the user's own memory, separate from Claude's memory. It keeps their decisions, plans and the messages that led to them, word for word, so they can use them later in Claude and in other assistants they connect.
 
-2. Say that, once connected, Claude saves to MidBrain when the user shares or decides something that matters later, and always when asked. To stop it, they disconnect MidBrain.
+2. Say that, once connected, Claude saves to MidBrain when the user shares or decides something that matters later, and always when asked. Then, in a short list, say what to expect before they approve anything:
+   - **What MidBrain gets:** Claude can search the user's MidBrain memories and save messages to it. It cannot change or delete anything already in MidBrain. What is saved goes only to the user's MidBrain account.
+   - **Approval prompts:** Claude may ask before MidBrain searches or saves. Allowing runs that call; denying skips it, and nothing is saved.
+   - **Pausing:** to approve each save, or to block saving, change MidBrain's tool permissions in Claude's Connectors settings.
+   - **Stopping:** disconnecting MidBrain in Claude's Connectors settings stops all reading and saving. Memories already saved stay in their MidBrain account until they delete them there.
 
 3. Ask one question and wait for the answer: "Would you like to add a Claude instruction that makes MidBrain more likely to save your decisions?"
 
