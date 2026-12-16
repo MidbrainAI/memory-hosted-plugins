@@ -101,7 +101,13 @@ describe("hosted plugins", () => {
     for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
       assert.match(codex.interface[key], /^https:\/\//);
     }
-    const cases = codex.extensions["com.openai"].review.test_cases;
+    // The onboarding skill sits under extensions["com.openai"], as a ./ path from the plugin root, and is packaged
+    // (https://developers.openai.com/plugins/deploy/submission#manifest-fields).
+    const openai = codex.extensions["com.openai"];
+    assert.strictEqual(codex.onboardingSkill, undefined);
+    assert.match(openai.onboardingSkill, /^\.\/skills\/[^/]+\/SKILL\.md$/);
+    assert.match(read(path.join("chatgpt", openai.onboardingSkill)), /^---\nname: midbrain-setup\ndescription: .+\n---\n/);
+    const cases = openai.review.test_cases;
     assert.deepStrictEqual([cases.positive.length, cases.negative.length], [5, 3]);
   });
 });

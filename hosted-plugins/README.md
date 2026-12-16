@@ -10,7 +10,19 @@ the MidBrain API: the assistant identifies itself with its published client
 metadata document, so users only sign in to MidBrain and choose a space. No
 client ID, secret or API key is involved.
 
-The skill only guides the assistant. The tools, their descriptions and the
+The ChatGPT bundle also ships `midbrain-setup`, its onboarding skill
+(`extensions["com.openai"].onboardingSkill` in the manifest,
+[OpenAI docs](https://developers.openai.com/plugins/build/plugins#add-an-onboarding-skill)).
+When the user runs setup after installing, ChatGPT runs it in a new chat, or in
+the chat where they installed the plugin. It offers the custom instruction that
+makes ChatGPT more likely to save decisions to MidBrain; ChatGPT offers no way
+for a plugin to set it, so the user pastes it. In live tests (2026-12-11, 15
+scripted chats per setup) ChatGPT saved in 73 of 75 chats with it, and in 74 of
+105 without it. Skipping it does not turn saving off: only disconnecting
+MidBrain does. Codex, which installs this folder, also loads the skill; its
+description limits it to ChatGPT.
+
+The skills only guide the assistant. The tools, their descriptions and the
 memory rules they carry (what to save, when to recall) live in the endpoint, so
 the connector alone works without the plugin.
 
