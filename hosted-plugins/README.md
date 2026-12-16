@@ -22,6 +22,15 @@ scripted chats per setup) ChatGPT saved in 73 of 75 chats with it, and in 74 of
 MidBrain does. Codex, which installs this folder, also loads the skill; its
 description limits it to ChatGPT.
 
+The Claude bundle ships its own `midbrain-setup` with the same steps and a link
+to Claude's Instructions setting. Claude has no onboarding field for plugins,
+so nothing starts it on install: the plugin page's "Try in chat" button opens
+it as `/midbrain-setup` (checked on claude.ai, 2026-12-11), and the plugin's
+description ends with "Say "set up MidBrain" to start". Its description limits
+it to Claude chat: in Claude Code the hooks already save every turn. Whether
+the instruction makes Claude save more is not measured yet: every claude.ai
+test so far ran with it.
+
 The skills only guide the assistant. The tools, their descriptions and the
 memory rules they carry (what to save, when to recall) live in the endpoint, so
 the connector alone works without the plugin.
