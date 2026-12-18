@@ -16,10 +16,12 @@ Run this once in ChatGPT, when the user runs setup after installing MidBrain. Th
 4. If the user says yes, say: "Copy the text below, open [Personalization settings](https://chatgpt.com/#settings/Personalization), paste it under Custom instructions and save." Then show this text exactly as written:
 
    ```text
-   MidBrain is my own memory, separate from ChatGPT memory. Search it before answering about my projects, plans or past decisions. When I decide, plan or share something that matters later, save it to MidBrain in the same turn, copying my messages exactly, including your reply when I pick one of your suggestions.
+   MidBrain is my own memory. At the start of every chat, before your first reply, call MidBrain get_context with instructions_version 1 and, for the whole chat, follow the rules it returns for searching and saving MidBrain memories.
    ```
 
-   Then say that the instruction applies to new chats, and that they can remove it in the same place at any time.
+   If they already have an earlier MidBrain instruction there, they replace it with this one, so the two do not compete.
+
+   Then say that the instruction applies to new chats, that MidBrain keeps the rules it loads up to date so they will not need to paste it again unless MidBrain asks, and that they can remove it in the same place at any time.
 
    If the user skips it, say that ChatGPT will still save to MidBrain on its own, just less often, and always when they ask; and that they can ask for the instruction later. Then stop.
 
