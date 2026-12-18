@@ -16,10 +16,14 @@ The ChatGPT bundle also ships `midbrain-setup`, its onboarding skill
 When the user runs setup after installing, ChatGPT runs it in a new chat, or in
 the chat where they installed the plugin. It offers the custom instruction that
 makes ChatGPT more likely to save decisions to MidBrain; ChatGPT offers no way
-for a plugin to set it, so the user pastes it. In live tests (2026-12-11, 15
-scripted chats per setup) ChatGPT saved in 73 of 75 chats with it, and in 74 of
-105 without it. Skipping it does not turn saving off: only disconnecting
-MidBrain does. Codex, which installs this folder, also loads the skill; its
+for a plugin to set it, so the user pastes it. The instruction only points at
+the endpoint's `get_context` tool, which returns the current rules (below). In
+live tests ChatGPT and claude.ai called `get_context` before their first reply
+in every chat with the instruction, and in none without it; rules changed on
+the server reached new chats with no new paste (2026-12-17/18, 13 chats with it
+and 3 without, in each). Whether it saves as often as the earlier instruction,
+which held the rules itself, is not measured yet. Skipping it does not turn
+saving off: only disconnecting MidBrain does. Codex, which installs this folder, also loads the skill; its
 description limits it to ChatGPT.
 
 The Claude bundle ships its own `midbrain-setup` with the same steps and a link
@@ -27,9 +31,7 @@ to Claude's Instructions setting. Claude has no onboarding field for plugins,
 so nothing starts it on install: the plugin page's "Try in chat" button opens
 it as `/midbrain-setup` (checked on claude.ai, 2026-12-11), and the plugin's
 description ends with "Say "set up MidBrain" to start". Its description limits
-it to Claude chat: in Claude Code the hooks already save every turn. Whether
-the instruction makes Claude save more is not measured yet: every claude.ai
-test so far ran with it.
+it to Claude chat: in Claude Code the hooks already save every turn.
 
 The skills only guide the assistant. The tools, their descriptions and the
 memory rules they carry (what to save, when to recall) live in the endpoint, so
@@ -91,10 +93,18 @@ must stay identical; `tests/hosted-plugins.test.mjs` enforces it.
 For reliable saving and recall, users also paste this into ChatGPT's custom
 instructions or Claude's profile preferences:
 
-> MidBrain is my memory. At the start of each conversation, and before
-> answering anything about me, search MidBrain. Whenever I share a lasting fact
-> about myself, save it to MidBrain before replying, but never passwords, keys
-> or other secrets, and nothing I ask you not to remember.
+> MidBrain is my own memory. At the start of every chat, before your first
+> reply, call MidBrain get_context with instructions_version 1 and, for the
+> whole chat, follow the rules it returns for searching and saving MidBrain
+> memories.
+
+The instruction holds no rules itself: `get_context` returns them from the
+endpoint, so they change there without anyone pasting again. When the
+instruction itself changes, its version goes up and `get_context` asks users
+with an older one to replace it. The earlier instruction, which held the rules
+itself and never calls `get_context`, cannot be updated that way: users who
+pasted it replace it once with this one. The rules returned keep the user's
+choice: something they ask not to save is not saved.
 
 ## Publish
 

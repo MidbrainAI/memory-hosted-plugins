@@ -13,6 +13,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "host
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 const json = (rel) => JSON.parse(read(rel));
 const HOSTED_MCP_URL = "https://memory.midbrain.ai/api/mcp";
+// The instruction each setup skill offers: its only fenced text block.
+const offered = (bundle) => read(`${bundle}/skills/midbrain-setup/SKILL.md`).match(/```text\n\s*(.+)\n\s*```/)[1];
 
 describe("hosted plugins", () => {
   it("ship one memory-first skill in both bundles", () => {
@@ -23,6 +25,12 @@ describe("hosted plugins", () => {
     for (const bundle of ["claude", "chatgpt"]) {
       assert.match(read(`${bundle}/skills/midbrain-setup/SKILL.md`), /^---\nname: midbrain-setup\ndescription: .+\n---\n/);
     }
+    // One instruction for both assistants, and the README shows the same one. It is a hand copy of INSTRUCTIONS in
+    // memory-mcp-hosted, which get_context quotes when it asks for a newer one: change both together.
+    const instruction = offered("claude");
+    assert.strictEqual(offered("chatgpt"), instruction);
+    assert.match(instruction, /get_context with instructions_version \d+ /);
+    assert.ok(read("README.md").replace(/\n> /g, " ").includes(instruction));
   });
 
   it("point both bundles at the hosted MCP endpoint", () => {
