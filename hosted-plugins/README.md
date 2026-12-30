@@ -16,24 +16,20 @@ The ChatGPT bundle also ships `midbrain-setup`, its onboarding skill
 When the user runs setup after installing, ChatGPT runs it in a new chat, or in
 the chat where they installed the plugin. It offers the custom instruction that
 makes ChatGPT more likely to save decisions to MidBrain; ChatGPT offers no way
-for a plugin to set it, so the user pastes it. In live tests (2026-12-11, 15
-scripted chats per setup) ChatGPT saved in 73 of 75 chats with it, and in 74 of
-105 without it. Skipping it does not turn saving off: only disconnecting
-MidBrain does. Codex, which installs this folder, also loads the skill; its
-description limits it to ChatGPT.
+for a plugin to set it, so the user pastes it. In the earlier, unversioned
+trial (2026-12-11), ChatGPT saved in 73 of 75 chats with the instruction and
+74 of 105 without it. Version reporting still needs a separate client trial.
+The setup skill is scoped to ChatGPT, even when Codex installs the same bundle.
 
 The Claude bundle ships its own `midbrain-setup` with the same steps and a link
-to Claude's Instructions setting. Claude has no onboarding field for plugins,
+to Claude's official personalization guide. Claude has no onboarding field for plugins,
 so nothing starts it on install: the plugin page's "Try in chat" button opens
 it as `/midbrain-setup` (checked on claude.ai, 2026-12-11), and the plugin's
 description ends with "Say "set up MidBrain" to start". Its description limits
-it to Claude chat: in Claude Code the hooks already save every turn. Whether
-the instruction makes Claude save more is not measured yet: every claude.ai
-test so far ran with it.
+it to Claude chat: in Claude Code the hooks already save every turn.
 
-The skills only guide the assistant. The tools, their descriptions and the
-memory rules they carry (what to save, when to recall) live in the endpoint, so
-the connector alone works without the plugin.
+The connector still works without the plugin. The profile is optional.
+Skipping it does not disable the connector. Current tool permissions still apply.
 
 The Claude bundle also has hooks (`claude/hooks/hooks.json`) that save every
 Claude Code turn. They are `mcp_tool` hooks: they call the bundled connector's
@@ -88,13 +84,40 @@ must stay identical; `tests/hosted-plugins.test.mjs` enforces it.
   npm package's Codex hooks keeps only one of the two, or each turn is saved
   twice.
 
-For reliable saving and recall, users also paste this into ChatGPT's custom
-instructions or Claude's profile preferences:
+## Profile releases
 
-> MidBrain is my memory. At the start of each conversation, and before
-> answering anything about me, search MidBrain. Whenever I share a lasting fact
-> about myself, save it to MidBrain before replying, but never passwords, keys
-> or other secrets, and nothing I ask you not to remember.
+[The manifest](instructions/manifest.json) holds each release: its version, a
+public changelog and one paragraph for both ChatGPT and Claude. The last entry is
+the latest release. A published version never changes: a change to its text or
+notes is a new version. `sync.mjs` enforces it with the digests in
+[published.json](instructions/published.json) and the hosted catalog, and refuses
+to drop a published version. Increment the version only when users need to review
+different instructions. Plugin and API versions are independent.
+
+1. Prepare an entry with the next positive integer. Have the MidBrain team review
+   the behavior, privacy implications and change summary.
+2. Run `node hosted-plugins/instructions/sync.mjs ../memory-mcp-hosted --write`
+   from the repository root, substituting the companion checkout. It writes both
+   setup skills' copy blocks, one page per version (`instructions/vN.md`, linked
+   from the update notice) and the hosted catalog (`profiles.json`). Review them,
+   run again without `--write` to check for drift, then run `node --test`.
+3. Release in this order. For a new version of an existing profile, merge the
+   bundles here first, then deploy the hosted service with the exported catalog,
+   so a user who follows a notice finds the same paragraph in their setup skill
+   and its page here. For the first release (v1), deploy the hosted service first:
+   the bundles tell users to report `instructions_version`, which only that server
+   code handles.
+
+A user can leave their existing profile in place. Clients report a version on
+ordinary searches and saves. When it is older than the latest release, the
+service adds a separate notice with every change since the reported version, the
+steps, each app's settings link and the paragraph in a code block, even for a user
+with an older plugin; `check_midbrain_updates` returns the same notice. The
+profile asks the assistant to show those steps and the paragraph once per chat,
+and the skills say the same. Where the host shows the MidBrain card, the user can
+also copy the text there. Never reconstruct a paragraph from the changelog. Only
+the user can paste it into their settings. An absent label means unknown; an
+observed label alone does not establish approval.
 
 ## Publish
 
