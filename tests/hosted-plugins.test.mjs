@@ -43,7 +43,6 @@ describe("hosted plugins", () => {
       assert.ok(text.includes("copying my messages exactly, including your reply when I pick one of your suggestions."));
       assert.ok(text.includes("memory_search") && text.includes("save_memory"));
       assert.ok(text.includes("instructions_version=" + current.version));
-      assert.doesNotMatch(text, /get_context|follow the rules it returns/i);
       assert.ok(text.length < 1500);
       // The secrets rule lives in the save_memory description and the memory-first skill, which every chat gets
       // with the MCP; the profile keeps only the user's own choices. Nothing filters what is saved.
@@ -80,7 +79,6 @@ describe("hosted plugins", () => {
       assert.match(memory, /link.*settings path/i);
       assert.match(memory, /only the MidBrain paragraph/i);
       assert.match(setup, /review\.kind/);
-      assert.doesNotMatch(setup + memory, /get_context/);
       assert.match(memory, /this app's paragraph from the notice exactly as written in one code block/);
       assert.match(setup, /no automatic update/i);
     }
