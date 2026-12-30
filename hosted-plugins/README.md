@@ -86,47 +86,38 @@ must stay identical; `tests/hosted-plugins.test.mjs` enforces it.
 
 ## Profile releases
 
-[The manifest](instructions/manifest.json) holds complete user-facing profiles for
-each client and a public changelog. The last entry is the latest release.
-A published version never changes: a change to its text or notes is a new version.
-`sync.mjs` enforces it with the digests in
-[published.json](instructions/published.json) and in the hosted catalog, and
-refuses to drop a published version. Increment the profile version only when
-users need to review different instructions. Plugin and API versions are
-independent.
+[The manifest](instructions/manifest.json) holds each release: its version, a
+public changelog and one paragraph for both ChatGPT and Claude. The last entry is
+the latest release. A published version never changes: a change to its text or
+notes is a new version. `sync.mjs` enforces it with the digests in
+[published.json](instructions/published.json) and the hosted catalog, and refuses
+to drop a published version. Increment the version only when users need to review
+different instructions. Plugin and API versions are independent.
 
-1. Prepare an entry with the next positive integer and both profiles. Have the
-   MidBrain team review the behavior, privacy implications and change summary.
+1. Prepare an entry with the next positive integer. Have the MidBrain team review
+   the behavior, privacy implications and change summary.
 2. Run `node hosted-plugins/instructions/sync.mjs ../memory-mcp-hosted --write`
-   from the repository root, substituting the companion checkout. Review both
-   generated blocks, the server's public notes (`instruction-releases.json`) and
-   the copyable text with its checksum (`profile-reviews.json`). Run again without
-   `--write` to check for drift, then run `node --test`.
+   from the repository root, substituting the companion checkout. It writes both
+   setup skills' copy blocks, one page per version (`instructions/vN.md`, linked
+   from the update notice) and the hosted catalog (`profiles.json`). Review them,
+   run again without `--write` to check for drift, then run `node --test`.
 3. Release in this order. For a new version of an existing profile, merge the
    bundles here first, then deploy the hosted service with the exported catalog,
-   so a user who follows a notice finds the same paragraph in their setup skill.
-   For the first release (v1), deploy the hosted service first: the bundles tell
-   users to report `instructions_version`, which only that server code handles.
-   Maintain backward compatibility.
+   so a user who follows a notice finds the same paragraph in their setup skill
+   and its page here. For the first release (v1), deploy the hosted service first:
+   the bundles tell users to report `instructions_version`, which only that server
+   code handles.
 
-A user can leave their existing profile in place. Clients report a version
-on ordinary searches and saves. When it is older than the latest release, the
-service adds a separate notice with every change since the reported version, the steps, a settings link and
-each app's complete paragraph in a code block, even for a user with an older
-plugin; `check_midbrain_updates` returns the same notice. The profile asks the
-assistant to show those steps and the paragraph once per chat, and the skills say
-the same. Where the host shows the MidBrain card, the user can also review and
-copy the text there. The model can still omit details, so the card and the review
-page stay. A chat profile is edited in that app's settings.
-
-The official release page offers the full paragraph, a Copy button and manual
-steps. A test preview is for inspection and copying only. Keep preview fixtures
-outside the release manifest. The generator rejects entries tagged as previews.
-If the installed setup bundle matches the new version, setup can also display
-its own copy verbatim. Never reconstruct a paragraph from the changelog.
-Only the user can paste it into their settings. An absent label means unknown.
-An observed label alone does not establish approval. No setup check is required
-at chat startup.
+A user can leave their existing profile in place. Clients report a version on
+ordinary searches and saves. When it is older than the latest release, the
+service adds a separate notice with every change since the reported version, the
+steps, each app's settings link and the paragraph in a code block, even for a user
+with an older plugin; `check_midbrain_updates` returns the same notice. The
+profile asks the assistant to show those steps and the paragraph once per chat,
+and the skills say the same. Where the host shows the MidBrain card, the user can
+also copy the text there. Never reconstruct a paragraph from the changelog. Only
+the user can paste it into their settings. An absent label means unknown; an
+observed label alone does not establish approval.
 
 ## Publish
 

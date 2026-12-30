@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-test("release sync exports public metadata only and detects drift without writing", (t) => {
+test("release sync exports each release, detects drift without writing and never changes a published version", (t) => {
   const temp = mkdtempSync(join(tmpdir(), "midbrain-profiles-"));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const source = fileURLToPath(new URL("../hosted-plugins/", import.meta.url));
@@ -19,67 +19,63 @@ test("release sync exports public metadata only and detects drift without writin
   writeFileSync(join(server, "server.py"), "");
   const run = (...args) => execFileSync(process.execPath,
     [join(temp, "instructions/sync.mjs"), temp, ...args], { stdio: "pipe" });
-  const metadata = join(server, "instruction-releases.json");
   const manifest = join(temp, "instructions/manifest.json");
+  const catalogFile = join(server, "profiles.json");
+  const published = join(temp, "instructions/published.json");
   const { releases } = JSON.parse(readFileSync(manifest, "utf8"));
   const version = releases.length + 1;
-  const profiles = { chatgpt: "Example instructions_version=" + version, claude: "Other instructions_version=" + version };
-  releases.push({ version, changes: "Local test release. Café ✓", profiles });
+  const text = "Example instructions_version=" + version;
+  releases.push({ version, changes: "Local test release. Café ✓", text });
   writeFileSync(manifest, JSON.stringify({ releases }));
+
+  // Export, then check: the catalog, both setup blocks, a page per version and each version's digest.
   run("--write");
   run();
-  assert.deepEqual(JSON.parse(readFileSync(metadata, "utf8")),
-    releases.map(({ version, changes }) => ({ version, changes })));
-  for (const [client, profile] of Object.entries(profiles)) {
-    assert.ok(readFileSync(join(temp, client, "skills/midbrain-setup/SKILL.md"), "utf8").includes(profile));
-  }
-  const reviewFile = join(server, "profile-reviews.json");
-  const reviews = JSON.parse(readFileSync(reviewFile, "utf8"));
-  const digest = createHash("sha256").update(JSON.stringify(
-    [version, releases.at(-1).changes, profiles.chatgpt, profiles.claude])).digest("hex");
-  assert.deepEqual(reviews[version], { profiles, digest });
-  assert.ok(!readFileSync(metadata, "utf8").includes("instructions_version"));
-  for (const bad of ["instructions_version=1", "instructions_version=2.5",
-    profiles.chatgpt + "\nextra", profiles.chatgpt + " instructions_version=2"]) {
+  assert.deepEqual(JSON.parse(readFileSync(catalogFile, "utf8")), releases);
+  for (const client of ["chatgpt", "claude"])
+    assert.ok(readFileSync(join(temp, client, "skills/midbrain-setup/SKILL.md"), "utf8").includes(text));
+  const page = readFileSync(join(temp, "instructions/v" + version + ".md"), "utf8");
+  assert.ok(page.includes("Local test release. Café ✓") && page.includes("```text\n" + text + "\n```"));
+  const digest = createHash("sha256").update(JSON.stringify([version, releases.at(-1).changes, text])).digest("hex");
+  assert.equal(JSON.parse(readFileSync(published, "utf8"))[version], digest);
+  const exported = readFileSync(catalogFile, "utf8");
+
+  // Invalid texts and unknown fields are refused before anything is written.
+  for (const edit of [
+    (r) => { r.text = "instructions_version=1"; }, (r) => { r.text = "instructions_version=2.5"; },
+    (r) => { r.text += "\nextra"; }, (r) => { r.text += " instructions_version=2"; }, (r) => { r.kind = "preview"; },
+  ]) {
     const altered = structuredClone(releases);
-    altered.at(-1).profiles.chatgpt = bad;
+    edit(altered.at(-1));
     writeFileSync(manifest, JSON.stringify({ releases: altered }));
-    assert.throws(() => run("--write"), /Invalid profile/);
-    assert.deepEqual(JSON.parse(readFileSync(reviewFile, "utf8")), reviews);
+    assert.throws(() => run("--write"), /Invalid profile text|Unexpected fields/);
+    assert.equal(readFileSync(catalogFile, "utf8"), exported);
   }
+
+  // Drift in any generated file fails the check and is not repaired without --write.
   writeFileSync(manifest, JSON.stringify({ releases }));
-  const demo = structuredClone(releases);
-  demo.at(-1).kind = "preview";
-  writeFileSync(manifest, JSON.stringify({ releases: demo }));
-  assert.throws(() => run("--write"), /Only official releases/);
-  assert.deepEqual(JSON.parse(readFileSync(reviewFile, "utf8")), reviews);
-  writeFileSync(manifest, JSON.stringify({ releases }));
-  writeFileSync(reviewFile, "{}");
+  writeFileSync(catalogFile, "[]");
   assert.throws(() => run(), /Out of sync/);
+  assert.equal(readFileSync(catalogFile, "utf8"), "[]");
   run("--write");
-  writeFileSync(metadata, "[]");
-  assert.throws(() => run(), /Out of sync/);
-  assert.equal(readFileSync(metadata, "utf8"), "[]");
-  run("--write");
+
   // A published version never changes: editing its notes or text, even with --write, is refused everywhere.
-  const published = join(temp, "instructions/published.json");
   const digests = readFileSync(published, "utf8");
-  assert.deepEqual(Object.keys(JSON.parse(digests)), releases.map(({ version }) => String(version)));
-  const exported = readFileSync(reviewFile, "utf8");
-  for (const edit of [(r) => { r.changes += " Edited."; }, (r) => { r.profiles.claude += " Edited."; }]) {
+  for (const edit of [(r) => { r.changes += " Edited."; }, (r) => { r.text = r.text.replace("Example", "Edited"); }]) {
     const edited = structuredClone(releases);
-    edit(edited[0]);
+    edit(edited.at(-1));
     writeFileSync(manifest, JSON.stringify({ releases: edited }));
-    assert.throws(() => run("--write"), /Published v1 changed \(published\.json\)/);
+    assert.throws(() => run("--write"), /Published v2 changed \(published\.json\)/);
     // The hosted catalog is checked too: a missing registry entry cannot hide the change.
     writeFileSync(published, "{}");
-    assert.throws(() => run("--write"), /Published v1 changed \(the hosted catalog\)/);
+    assert.throws(() => run("--write"), /Published v2 changed \(the hosted catalog\)/);
     writeFileSync(published, digests);
-    assert.equal(readFileSync(reviewFile, "utf8"), exported);
+    assert.equal(readFileSync(catalogFile, "utf8"), exported);
   }
   // Dropping a published version from the manifest is refused as well.
   writeFileSync(manifest, JSON.stringify({ releases: releases.slice(0, -1) }));
   assert.throws(() => run("--write"), /Published versions missing from the manifest: 2/);
   writeFileSync(manifest, JSON.stringify({ releases }));
   run();
+  assert.ok(existsSync(join(temp, "instructions/v1.md")));
 });

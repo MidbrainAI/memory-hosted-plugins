@@ -33,13 +33,12 @@ describe("hosted plugins", () => {
     for (const [index, release] of releases.entries()) {
       assert.strictEqual(release.version, index + 1);
       assert.ok(release.changes.trim());
-      assert.ok((release.kind ?? "release") === "release");
-      assert.deepEqual(Object.keys(release.profiles).sort(), ["chatgpt", "claude"]);
+      assert.deepEqual(Object.keys(release).sort(), ["changes", "text", "version"]);
     }
     const current = releases.at(-1);
     for (const bundle of ["chatgpt", "claude"]) {
       const text = offered(bundle);
-      assert.strictEqual(text, current.profiles[bundle]);
+      assert.strictEqual(text, current.text);
       assert.ok(text.includes("copying my messages exactly, including your reply when I pick one of your suggestions."));
       assert.ok(text.includes("memory_search") && text.includes("save_memory"));
       assert.ok(text.includes("instructions_version=" + current.version));
@@ -55,13 +54,11 @@ describe("hosted plugins", () => {
       assert.match(text, /If MidBrain reports a profile update, show me once per chat what changes, its steps and the full paragraph to copy in a code block/);
       assert.doesNotMatch(text, /guarantee|never stored|cannot be saved|blocked/i);
       // One paragraph for both apps: the server cannot tell which app calls, so the notice must not need to choose.
-      assert.strictEqual(text, current.profiles[bundle === "chatgpt" ? "claude" : "chatgpt"]);
       assert.match(text, /^MidBrain is my own memory, separate from this assistant's built-in memory\./);
       const setup = read(bundle + "/skills/midbrain-setup/SKILL.md");
       assert.match(setup, /check_midbrain_updates/);
       assert.match(setup, /only if the user approves/i);
-      assert.ok(setup.includes("review.clients." + bundle));
-      assert.match(setup, /matches `latest_version`/);
+      assert.match(setup, /paragraph from the notice exactly as written/);
       assert.match(setup, /Never reconstruct instructions/);
       assert.match(setup, /Preserve all other instructions/);
       assert.match(setup, /Never suggest changing only the version number/);
@@ -73,14 +70,12 @@ describe("hosted plugins", () => {
       for (const guide of [memory, setup]) {
         assert.match(guide, /same reply/i);
         assert.match(guide, /Never direct .*AGENTS\.md/);
-        assert.match(guide, /preview/i);
-        assert.match(guide, /do not install/i);
+        assert.match(guide, /release link as a fallback/);
         assert.match(guide, /Personalization → Custom instructions → ChatGPT|Your Claude → Instructions/);
       }
       assert.match(memory, /link.*settings path/i);
       assert.match(memory, /only the MidBrain paragraph/i);
-      assert.match(setup, /review\.kind/);
-      assert.match(memory, /this app's paragraph from the notice exactly as written in one code block/);
+      assert.match(memory, /the paragraph from the notice exactly as written in one code block/);
       assert.match(setup, /no automatic update/i);
     }
   });
