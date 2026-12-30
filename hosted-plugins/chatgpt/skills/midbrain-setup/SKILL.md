@@ -9,7 +9,11 @@ Run this once in ChatGPT, when the user runs setup after installing MidBrain. Th
 
 1. In two short sentences, say what MidBrain is: the user's own memory, separate from ChatGPT memory. It keeps their decisions, plans and the messages that led to them, word for word, so they can use them later in ChatGPT and in other assistants they connect.
 
-2. Say that, once connected, ChatGPT saves to MidBrain when the user shares or decides something that matters later, and always when asked. To stop it, they disconnect MidBrain.
+2. Say that, once connected, ChatGPT saves to MidBrain when the user shares or decides something that matters later, and always when asked. Then, in a short list, say what to expect before they approve anything:
+   - **What MidBrain gets:** ChatGPT can search the user's MidBrain memories and save messages to it. It cannot change or delete anything already in MidBrain. What is saved goes only to the user's MidBrain account.
+   - **Approval prompts:** ChatGPT may ask before MidBrain searches or saves. **Allow once** runs that one call, **Always allow** stops asking for MidBrain, and **Deny** skips it: nothing is saved, and ChatGPT says it could not save.
+   - **Pausing:** to approve each save, set MidBrain to "Always ask" under ChatGPT Settings > Plugins > MidBrain, and deny the saves they do not want.
+   - **Stopping:** disconnecting MidBrain in ChatGPT Settings > Plugins stops all reading and saving. Memories already saved stay in their MidBrain account until they delete them there.
 
 3. Ask one question and wait for the answer: "Would you like to add a ChatGPT instruction that makes MidBrain more likely to save your decisions?"
 
