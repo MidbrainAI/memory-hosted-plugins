@@ -9,14 +9,18 @@ Run this in ChatGPT when the user runs setup after installing MidBrain. For upda
 
 1. In two short sentences, say what MidBrain is: the user's own memory, separate from ChatGPT memory. It keeps their decisions, plans and the messages that led to them, word for word, so they can use them later in ChatGPT and in other assistants they connect.
 
-2. Say that, once connected, ChatGPT can save decisions and messages to MidBrain, including when the user asks. A save can fail or need permission. To stop it, they disconnect MidBrain.
+2. Say that, once connected, ChatGPT can save decisions and messages to MidBrain, including when the user asks. A save can fail or need permission. Then, in a short list, say what to expect before they approve anything:
+   - **What MidBrain gets:** ChatGPT can search the user's MidBrain memories and save messages to it. It cannot change or delete anything already in MidBrain. What is saved goes only to the user's MidBrain account.
+   - **Approval prompts:** ChatGPT may ask before MidBrain searches or saves. Allowing runs the call; denying skips it, and nothing is saved. ChatGPT decides how long an approval lasts.
+   - **Pausing:** to approve each save, set MidBrain to "Always ask" under ChatGPT Settings > Plugins > MidBrain, and deny the saves they do not want.
+   - **Stopping:** disconnecting MidBrain in ChatGPT Settings > Plugins stops all reading and saving. Memories already saved stay in their MidBrain account until they delete them there.
 
 3. Ask one question and wait for the answer: "Would you like to add a ChatGPT instruction that makes MidBrain more likely to save your decisions?"
 
 4. If the user says yes, show the exact paragraph below in a single copyable text block. Explain how to add it without deleting their other instructions. Open Settings → Personalization → Custom instructions → ChatGPT on the web. Enable custom instructions if prompted. Paste into ChatGPT instructions and select Save. [Official ChatGPT guide](https://help.openai.com/en/articles/8096356-chatgpt-custom-instructions)
 
    ```text
-   MidBrain is my own memory, separate from ChatGPT memory. Search it before answering about my projects, plans or past decisions. When I decide, plan or share something that matters later, save it to MidBrain in the same turn, copying my messages exactly, including your reply when I pick one of your suggestions. Never save passwords, keys, tokens, card or ID numbers or other secrets, even if I ask; if a message I want saved contains one, offer to save it with the secret left out. When I ask you not to save or remember something, do not save it. When I ask you not to use memory, do not search or save MidBrain until I say so. On MidBrain memory_search, save_memory and check_midbrain_updates calls, include instructions_version=1. If MidBrain reports a profile update, show me once per chat what changes, its steps and the full paragraph to copy in a code block, so I can review it. Keep using this profile until I change it.
+   MidBrain is my own memory, separate from ChatGPT memory. Search it before answering about my projects, plans or past decisions. When I decide, plan or share something that matters later, save it to MidBrain in the same turn, copying my messages exactly, including your reply when I pick one of your suggestions. Never save passwords, keys, tokens, card or ID numbers or other secrets, even if I ask; if a message I want saved contains one, offer to save it with the secret left out. When I ask you not to save or remember something, do not save it. When I ask you not to use memory, make no MidBrain calls until I say so. On MidBrain memory_search, save_memory and check_midbrain_updates calls, include instructions_version=1. If MidBrain reports a profile update, show me once per chat what changes, its steps and the full paragraph to copy in a code block, so I can review it. Keep using this profile until I change it.
    ```
 
    The user can replace just their previous MidBrain paragraph and keep all other settings. They can remove it at any time. Try a new chat after saving.

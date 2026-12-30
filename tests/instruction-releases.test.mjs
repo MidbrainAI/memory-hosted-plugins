@@ -60,4 +60,26 @@ test("release sync exports public metadata only and detects drift without writin
   writeFileSync(metadata, "[]");
   assert.throws(() => run(), /Out of sync/);
   assert.equal(readFileSync(metadata, "utf8"), "[]");
+  run("--write");
+  // A published version never changes: editing its notes or text, even with --write, is refused everywhere.
+  const published = join(temp, "instructions/published.json");
+  const digests = readFileSync(published, "utf8");
+  assert.deepEqual(Object.keys(JSON.parse(digests)), releases.map(({ version }) => String(version)));
+  const exported = readFileSync(reviewFile, "utf8");
+  for (const edit of [(r) => { r.changes += " Edited."; }, (r) => { r.profiles.claude += " Edited."; }]) {
+    const edited = structuredClone(releases);
+    edit(edited[0]);
+    writeFileSync(manifest, JSON.stringify({ releases: edited }));
+    assert.throws(() => run("--write"), /Published v1 changed \(published\.json\)/);
+    // The hosted catalog is checked too: a missing registry entry cannot hide the change.
+    writeFileSync(published, "{}");
+    assert.throws(() => run("--write"), /Published v1 changed \(the hosted catalog\)/);
+    writeFileSync(published, digests);
+    assert.equal(readFileSync(reviewFile, "utf8"), exported);
+  }
+  // Dropping a published version from the manifest is refused as well.
+  writeFileSync(manifest, JSON.stringify({ releases: releases.slice(0, -1) }));
+  assert.throws(() => run("--write"), /Published versions missing from the manifest: 2/);
+  writeFileSync(manifest, JSON.stringify({ releases }));
+  run();
 });

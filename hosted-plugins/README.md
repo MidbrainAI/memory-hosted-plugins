@@ -88,8 +88,12 @@ must stay identical; `tests/hosted-plugins.test.mjs` enforces it.
 
 [The manifest](instructions/manifest.json) holds complete user-facing profiles for
 each client and a public changelog. The last entry is the latest release.
-Keep older entries intact. Increment the profile version only when users need
-to review different instructions. Plugin and API versions are independent.
+A published version never changes: a change to its text or notes is a new version.
+`sync.mjs` enforces it with the digests in
+[published.json](instructions/published.json) and in the hosted catalog, and
+refuses to drop a published version. Increment the profile version only when
+users need to review different instructions. Plugin and API versions are
+independent.
 
 1. Prepare an entry with the next positive integer and both profiles. Have the
    MidBrain team review the behavior, privacy implications and change summary.
@@ -98,12 +102,16 @@ to review different instructions. Plugin and API versions are independent.
    generated blocks, the server's public notes (`instruction-releases.json`) and
    the copyable text with its checksum (`profile-reviews.json`). Run again without
    `--write` to check for drift, then run `node --test`.
-3. Release reviewed bundles through each client's approval process before
-   publishing the matching server metadata. Maintain backward compatibility.
+3. Release in this order. For a new version of an existing profile, merge the
+   bundles here first, then deploy the hosted service with the exported catalog,
+   so a user who follows a notice finds the same paragraph in their setup skill.
+   For the first release (v1), deploy the hosted service first: the bundles tell
+   users to report `instructions_version`, which only that server code handles.
+   Maintain backward compatibility.
 
 A user can leave their existing profile in place. Clients report a version
 on ordinary searches and saves. When it is older than the latest release, the
-service adds a separate notice with what changes, the steps, a settings link and
+service adds a separate notice with every change since the reported version, the steps, a settings link and
 each app's complete paragraph in a code block, even for a user with an older
 plugin; `check_midbrain_updates` returns the same notice. The profile asks the
 assistant to show those steps and the paragraph once per chat, and the skills say

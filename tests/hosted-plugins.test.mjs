@@ -50,7 +50,7 @@ describe("hosted plugins", () => {
       assert.match(text, /Never save passwords, keys, tokens, card or ID numbers or other secrets, even if I ask; if a message I want saved contains one, offer to save it with the secret left out\./);
       assert.doesNotMatch(text, /ask me first|unless I (ask|allow|agree)|with my permission/i);  // asking never unlocks a secret
       assert.match(text, /When I ask you not to save or remember something, do not save it\./);
-      assert.match(text, /When I ask you not to use memory, do not search or save MidBrain until I say so\./);
+      assert.match(text, /When I ask you not to use memory, make no MidBrain calls until I say so\./);
       // A short mention was all ChatGPT gave in a chat about something else; asking for the steps and the paragraph
       // is what made both assistants show them.
       assert.match(text, /If MidBrain reports a profile update, show me once per chat what changes, its steps and the full paragraph to copy in a code block/);
@@ -185,11 +185,25 @@ it("privacy cases (fictitious): profile rules ask, hooks still capture", () => {
   for (const bundle of ["chatgpt", "claude"]) {
     const memory = read(bundle + "/skills/memory-first/SKILL.md");
     assert.match(memory, /or secrets \(passwords, keys, card or ID numbers\)/);
-    assert.match(memory, /not to remember what they are about to say, or not to use memory, make no memory calls/);
+    assert.match(memory, /not to remember what they are about to say, or not to use memory, make no MidBrain calls/);
     assert.match(memory, /Asking you not to remember something does not stop that, so never say it keeps the conversation out of MidBrain/);
   }
   for (const hooks of ["claude/hooks/hooks.json", "chatgpt/hooks/hooks.json"]) {
     const text = read(hooks);
     assert.match(text, /"tool": "save_memory"/);  // the hook saves the prompt itself: no rule filters it
   }
+});
+
+describe("setup consent", () => {
+  it("both setup skills say what MidBrain gets, how approvals, pausing and stopping work", () => {
+    for (const bundle of ["chatgpt", "claude"]) {
+      const setup = read(`${bundle}/skills/midbrain-setup/SKILL.md`);
+      for (const item of ["What MidBrain gets", "Approval prompts", "Pausing", "Stopping"]) {
+        assert.match(setup, new RegExp(`\\*\\*${item}:\\*\\*`), `${bundle}: ${item}`);
+      }
+      assert.match(setup, /cannot change or delete anything already in MidBrain/);
+      // No promise about how long one approval lasts: the host decides, and it can approve more than one call.
+      assert.doesNotMatch(setup, /Allow once\*\* runs that one call/);
+    }
+  });
 });

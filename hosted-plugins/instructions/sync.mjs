@@ -12,6 +12,11 @@ if (!existsSync(join(server, "server.py"))) throw Error("Expected the hosted MCP
 const here = fileURLToPath(new URL(".", import.meta.url));
 const { releases } = JSON.parse(readFileSync(join(here, "manifest.json"), "utf8"));
 if (!Array.isArray(releases) || !releases.length) throw Error("Missing releases");
+// Digests of every version already exported: a published version never changes, a change is a new version.
+const publishedFile = join(here, "published.json");
+const published = existsSync(publishedFile) ? JSON.parse(readFileSync(publishedFile, "utf8")) : {};
+const previous = join(server, "profile-reviews.json");
+const deployed = existsSync(previous) ? JSON.parse(readFileSync(previous, "utf8")) : {};
 const reviews = {};
 const metadata = releases.map(({ version, changes, profiles, kind = "release" }, index) => {
   if (version !== index + 1 || typeof changes !== "string" || !changes.trim())
@@ -30,9 +35,14 @@ const metadata = releases.map(({ version, changes, profiles, kind = "release" },
   // Bind both copy blocks to the exact changelog. Only the review page can read the blocks.
   const digest = createHash("sha256").update(JSON.stringify(
     [version, changes, profiles.chatgpt, profiles.claude])).digest("hex");
+  for (const [source, known] of [["published.json", published[version]], ["the hosted catalog", deployed[version]?.digest]])
+    if (known !== undefined && known !== digest)
+      throw Error("Published v" + version + " changed (" + source + "): publish the change as a new version");
   reviews[version] = { profiles, digest };
   return { version, changes };
 });
+const unknown = Object.keys(published).filter((version) => !reviews[version]);
+if (unknown.length) throw Error("Published versions missing from the manifest: " + unknown.join());
 
 function sync(file, output) {
   if (existsSync(file) && readFileSync(file, "utf8") === output) return;
@@ -47,6 +57,9 @@ for (const client of ["chatgpt", "claude"]) {
   if (source.match(block)?.length !== 1) throw Error("Expected one profile block for " + client);
   sync(path, source.replace(block, (_, prefix) => prefix + releases.at(-1).profiles[client]));
 }
-// Keep copyable text out of the MCP release notes.
-sync(join(server, "profile-reviews.json"), JSON.stringify(reviews, null, 2) + "\n");
+// The notes stay free of copyable text: the paragraphs live only in profile-reviews.json, checked by its digest.
+sync(previous, JSON.stringify(reviews, null, 2) + "\n");
 sync(join(server, "instruction-releases.json"), JSON.stringify(metadata, null, 2) + "\n");
+// Last, once everything else is exported: record each version's digest, so it can never change unnoticed.
+const digests = Object.fromEntries(Object.entries(reviews).map(([version, { digest }]) => [version, digest]));
+sync(publishedFile, JSON.stringify(digests, null, 2) + "\n");
