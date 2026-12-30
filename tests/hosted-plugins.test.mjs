@@ -45,10 +45,10 @@ describe("hosted plugins", () => {
       assert.ok(text.includes("instructions_version=" + current.version));
       assert.doesNotMatch(text, /get_context|follow the rules it returns/i);
       assert.ok(text.length < 1500);
-      // The protections live in the profile itself (web chats may have only the
-      // MCP and this paragraph). They are instructions to the model, not a guarantee: nothing filters what is saved.
-      assert.match(text, /Never save passwords, keys, tokens, card or ID numbers or other secrets, even if I ask; if a message I want saved contains one, offer to save it with the secret left out\./);
-      assert.doesNotMatch(text, /ask me first|unless I (ask|allow|agree)|with my permission/i);  // asking never unlocks a secret
+      // The secrets rule lives in the save_memory description and the memory-first skill, which every chat gets
+      // with the MCP; the profile keeps only the user's own choices. Nothing filters what is saved.
+      assert.doesNotMatch(text, /passwords|secrets/i);
+      assert.doesNotMatch(text, /ask me first|unless I (ask|allow|agree)|with my permission/i);
       assert.match(text, /When I ask you not to save or remember something, do not save it\./);
       assert.match(text, /When I ask you not to use memory, make no MidBrain calls until I say so\./);
       // A short mention was all ChatGPT gave in a chat about something else; asking for the steps and the paragraph
