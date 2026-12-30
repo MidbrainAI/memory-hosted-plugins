@@ -54,8 +54,9 @@ describe("hosted plugins", () => {
       // is what made both assistants show them.
       assert.match(text, /If MidBrain reports a profile update, show me once per chat what changes, its steps and the full paragraph to copy in a code block/);
       assert.doesNotMatch(text, /guarantee|never stored|cannot be saved|blocked/i);
-      assert.strictEqual(text.replace(/ChatGPT memory|Claude's memory/, "X"),
-        current.profiles[bundle === "chatgpt" ? "claude" : "chatgpt"].replace(/ChatGPT memory|Claude's memory/, "X"));
+      // One paragraph for both apps: the server cannot tell which app calls, so the notice must not need to choose.
+      assert.strictEqual(text, current.profiles[bundle === "chatgpt" ? "claude" : "chatgpt"]);
+      assert.match(text, /^MidBrain is my own memory, separate from this assistant's built-in memory\./);
       const setup = read(bundle + "/skills/midbrain-setup/SKILL.md");
       assert.match(setup, /check_midbrain_updates/);
       assert.match(setup, /only if the user approves/i);
